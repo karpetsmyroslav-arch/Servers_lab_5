@@ -1,0 +1,15 @@
+name: remote
+variables:
+  - name: expense_url
+    value: https://expense-api.example.com
+  - name: user_url
+    value: https://users-api.example.com
+  - name: grpc_url
+    value: grpcs://users-grpc.example.com:443
+  - name: admin_username
+    value: admin
+  - name: admin_password
+    value: ""
+    secret: true
+  - name: user_password
+    value: bruno-user-password

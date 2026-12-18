@@ -1,0 +1,31 @@
+info:
+  name: Foreign data (single)
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      {"jsonrpc": "2.0", "method": "get_account", "params": {"user_id": {{anna_id}}}, "id": 1}
+  auth:
+    type: bearer
+    token: "{{petro_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("foreign account looks like missing: -32004", function () {
+          expect(res.getBody().error.code).to.equal(-32004);
+          expect(res.getBody().error.data.error).to.equal("not_found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

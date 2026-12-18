@@ -1,0 +1,39 @@
+info:
+  name: Change own role as user
+  type: http
+  seq: 10
+
+http:
+  method: PATCH
+  url: "{{user_url}}/user/{{anna_id}}/role"
+  body:
+    type: json
+    data: |-
+      {
+        "role": "admin"
+      }
+  auth:
+    type: bearer
+    token: "{{anna_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 403", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("returns forbidden error", function () {
+          expect(res.getBody()).to.eql({
+            error: "forbidden",
+            message: "Access denied: insufficient privileges",
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

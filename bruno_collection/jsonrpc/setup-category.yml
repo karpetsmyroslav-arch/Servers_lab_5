@@ -1,0 +1,51 @@
+info:
+  name: Setup category (single, admin)
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      {
+        "jsonrpc": "2.0",
+        "method": "create_global_category",
+        "params": { "name": "JSON-RPC {{$timestamp}}" },
+        "id": "setup"
+      }
+  auth:
+    type: bearer
+    token: "{{admin_token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getBody().result) {
+          bru.setVar("rpc_category_id", res.getBody().result.id);
+        }
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("single call returns result with the same id", function () {
+          const body = res.getBody();
+          expect(body.jsonrpc).to.equal("2.0");
+          expect(body.id).to.equal("setup");
+          expect(body).to.not.have.property("error");
+          expect(body.result.owner_id).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Адміністратор створює глобальну категорію одним викликом (single request).

@@ -1,0 +1,30 @@
+info:
+  name: Delete record as another user
+  type: http
+  seq: 17
+
+http:
+  method: DELETE
+  url: "{{expense_url}}/record/{{record_id}}"
+  auth:
+    type: bearer
+    token: "{{petro_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 404", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+        test("error is not_found", function () {
+          expect(res.getBody().error).to.equal("not_found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

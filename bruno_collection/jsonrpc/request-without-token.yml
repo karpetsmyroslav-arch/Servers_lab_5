@@ -1,0 +1,33 @@
+info:
+  name: Request without token
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      {"jsonrpc": "2.0", "method": "list_categories", "id": 1}
+  auth: none
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200: errors are in the body", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("error is -32001 unauthorized", function () {
+          expect(res.getBody().error.code).to.equal(-32001);
+          expect(res.getBody().error.data.error).to.equal("unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

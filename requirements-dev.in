@@ -1,0 +1,5 @@
+-c user_service/requirements.txt
+-c expense_service/requirements.txt
+pytest
+pytest-freezer
+ruff

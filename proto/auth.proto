@@ -1,0 +1,51 @@
+// Контракт міжсервісного зв'язку: Expense Service (клієнт) -> User Service (сервер).
+//
+// Токен автора запиту передається в gRPC Metadata:
+//   authorization: Bearer <access token>
+// Серверний перехоплювач (RBACServerInterceptor) перевіряє його і роль
+// для кожного методу UserService. AuthService.ValidateToken публічний:
+// токен, який треба перевірити, лежить у тілі запиту.
+
+syntax = "proto3";
+
+package auth;
+
+service AuthService {
+  // Перевіряє Access JWT: підпис, строк дії, чи існує власник і чи не
+  // змінилася його роль. Недійсний токен - не помилка gRPC, а is_valid = false.
+  rpc ValidateToken (ValidateTokenRequest) returns (ValidateTokenResponse);
+}
+
+service UserService {
+  // Чи існує користувач і чи може автор токена змінювати його дані
+  // (створювати витрати, поповнювати рахунок). Ролі: user, admin.
+  rpc ValidateUser (UserRequest) returns (UserResponse);
+
+  // Чи існує користувач і чи може автор токена бачити його дані.
+  // Ролі: user, auditor, admin.
+  rpc GetUser (UserRequest) returns (UserResponse);
+}
+
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+message ValidateTokenResponse {
+  bool is_valid = 1;
+  string user_id = 2;
+  repeated string roles = 3;
+  // Причина, якщо токен недійсний, наприклад "Access token has expired"
+  string message = 4;
+}
+
+message UserRequest {
+  int64 user_id = 1;
+}
+
+message UserResponse {
+  // false і для неіснуючого користувача, і для чужого: звичайний користувач
+  // не дізнається, які id зареєстровано
+  bool exists = 1;
+  int64 user_id = 2;
+  string role = 3;
+}

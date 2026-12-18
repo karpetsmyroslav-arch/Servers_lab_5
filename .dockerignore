@@ -1,0 +1,13 @@
+# До образів потрапляє лише те, що потрібно для запуску
+*
+!proto/auth.proto
+!proto/generate.py
+!user_service/app/
+!user_service/migrations/
+!user_service/docker-entrypoint.sh
+!user_service/requirements.txt
+!expense_service/app/
+!expense_service/migrations/
+!expense_service/docker-entrypoint.sh
+!expense_service/requirements.txt
+**/__pycache__/

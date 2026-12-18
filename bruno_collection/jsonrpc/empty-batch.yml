@@ -1,0 +1,32 @@
+info:
+  name: Empty batch
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      []
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("empty batch is a single -32600 error", function () {
+          expect(res.getBody()).to.eql({
+            jsonrpc: "2.0",
+            error: { code: -32600, message: "Invalid Request" },
+            id: null,
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

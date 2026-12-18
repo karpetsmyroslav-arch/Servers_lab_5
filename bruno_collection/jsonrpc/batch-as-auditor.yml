@@ -1,0 +1,41 @@
+info:
+  name: Batch as auditor
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      [
+        {"jsonrpc": "2.0", "method": "find_records", "params": {"user_id": {{anna_id}}}, "id": 1},
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"user_id": {{anna_id}}, "category_id": {{rpc_category_id}}, "amount": 1}, "id": 2}
+      ]
+  auth:
+    type: bearer
+    token: "{{auditor_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("auditor reads records of any user", function () {
+          expect(res.getBody()[0].result).to.be.an("array").that.is.not.empty;
+        });
+
+        test("auditor cannot write: -32003 forbidden", function () {
+          expect(res.getBody()[1].error).to.eql({
+            code: -32003,
+            message: "Access denied: insufficient privileges",
+            data: { error: "forbidden" },
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

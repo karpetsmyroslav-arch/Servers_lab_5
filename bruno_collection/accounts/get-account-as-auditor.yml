@@ -1,0 +1,30 @@
+info:
+  name: Get account as auditor
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{expense_url}}/user/{{petro_id}}/account"
+  auth:
+    type: bearer
+    token: "{{auditor_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("sees balance", function () {
+          expect(res.getBody().balance).to.equal("100.50");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,31 @@
+info:
+  name: Batch of notifications
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      [
+        {"jsonrpc": "2.0", "method": "list_categories"},
+        {"jsonrpc": "2.0", "method": "get_account", "params": {"user_id": {{anna_id}}}}
+      ]
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("nothing to answer: 204 without body", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

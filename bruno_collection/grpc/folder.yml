@@ -1,0 +1,22 @@
+info:
+  name: gRPC
+  type: folder
+  seq: 8
+
+request: {}
+
+docs: |-
+  gRPC API User Service (`proto/auth.proto`, порт 50051, HTTP/2), яке
+  викликає Expense Service. Контракт підключено до колекції в
+  `opencollection.yml` (`config.protobuf`).
+
+  - `auth.AuthService/ValidateToken` - публічний, токен у тілі запиту;
+  - `auth.UserService/ValidateUser` - ролі user, admin;
+  - `auth.UserService/GetUser` - ролі user, auditor, admin.
+
+  Для UserService токен передається в metadata `authorization: Bearer <token>`,
+  його й роль перевіряє `RBACServerInterceptor`: без токена -
+  `UNAUTHENTICATED` (16), без ролі - `PERMISSION_DENIED` (7).
+
+  Bruno CLI (`bru run`) gRPC-запити пропускає, тож ця папка запускається
+  в застосунку Bruno; у CI той самий сценарій перевіряє grpcurl.

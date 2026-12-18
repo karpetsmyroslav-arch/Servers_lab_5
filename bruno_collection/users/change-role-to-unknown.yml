@@ -1,0 +1,34 @@
+info:
+  name: Change role to unknown
+  type: http
+  seq: 11
+
+http:
+  method: PATCH
+  url: "{{user_url}}/user/{{anna_id}}/role"
+  body:
+    type: json
+    data: |-
+      {
+        "role": "superuser"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("error is invalid_request", function () {
+          expect(res.getBody().error).to.equal("invalid_request");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

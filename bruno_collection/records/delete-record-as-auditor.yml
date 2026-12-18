@@ -1,0 +1,33 @@
+info:
+  name: Delete record as auditor
+  type: http
+  seq: 16
+
+http:
+  method: DELETE
+  url: "{{expense_url}}/record/{{record_id}}"
+  auth:
+    type: bearer
+    token: "{{auditor_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 403", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("returns forbidden error", function () {
+          expect(res.getBody()).to.eql({
+            error: "forbidden",
+            message: "Access denied: insufficient privileges",
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

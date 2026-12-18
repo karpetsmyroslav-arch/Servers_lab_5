@@ -1,0 +1,26 @@
+info:
+  name: Get any profile as auditor
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{user_url}}/user/{{anna_id}}"
+  auth:
+    type: bearer
+    token: "{{auditor_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

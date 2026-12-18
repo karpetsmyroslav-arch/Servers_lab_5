@@ -1,0 +1,14 @@
+name: local
+variables:
+  - name: expense_url
+    value: http://localhost:8080
+  - name: user_url
+    value: http://localhost:8081
+  - name: grpc_url
+    value: grpc://localhost:50051
+  - name: admin_username
+    value: admin
+  - name: admin_password
+    value: admin-password-change-me
+  - name: user_password
+    value: bruno-user-password

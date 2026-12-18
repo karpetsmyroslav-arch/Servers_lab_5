@@ -1,0 +1,42 @@
+info:
+  name: ValidateToken (invalid)
+  type: grpc
+  tags:
+    - grpc
+  seq: 2
+
+grpc:
+  url: "{{grpc_url}}"
+  method: /auth.AuthService/ValidateToken
+  methodType: unary
+  protoFilePath: ../proto/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        { "token": "not.a.jwt" }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Відповідь unary-виклику: останнє повідомлення, поля в snake_case або camelCase
+        function message() {
+          const body = typeof res.getBody === "function" ? res.getBody() : res.body;
+          return Array.isArray(body) ? body[body.length - 1] : body;
+        }
+        function field(name) {
+          const msg = message() || {};
+          const camel = name.replace(/_([a-z])/g, function (_, c) { return c.toUpperCase(); });
+          return msg[name] !== undefined ? msg[name] : msg[camel];
+        }
+        function grpcStatus() {
+          return typeof res.getStatus === "function" ? res.getStatus() : res.status;
+        }
+
+        test("token is not valid", function () {
+          expect(Boolean(field("is_valid"))).to.equal(false);
+          expect(field("message")).to.match(/^Invalid access token/);
+        });
+
+docs: |-
+  Недійсний токен - не помилка gRPC, а `is_valid = false` з причиною.

@@ -1,0 +1,64 @@
+info:
+  name: Batch create records (example from assignment)
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      [
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"user_id": {{anna_id}}, "category_id": {{rpc_category_id}}, "amount": 100.0}, "id": 1},
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"user_id": {{anna_id}}, "category_id": {{rpc_category_id}}, "amount": 45.5}, "id": 2}
+      ]
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        if (Array.isArray(body) && body[0].result) {
+          bru.setVar("rpc_record_id", body[0].result.record_id);
+        }
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("batch returns array with a response for every call", function () {
+          const body = res.getBody();
+          expect(body).to.be.an("array").with.length(2);
+          expect(body.map(function (item) { return item.id; })).to.eql([1, 2]);
+        });
+
+        test("both records are created", function () {
+          res.getBody().forEach(function (item) {
+            expect(item.jsonrpc).to.equal("2.0");
+            expect(item.result.status).to.equal("created");
+            expect(item.result.record_id).to.be.a("number");
+            expect(item.result.category_id).to.equal(bru.getVar("rpc_category_id"));
+          });
+          expect(res.getBody()[0].result.amount).to.equal("100.00");
+          expect(res.getBody()[1].result.amount).to.equal("45.50");
+        });
+
+        test("amounts are debited one after another", function () {
+          const before = Number(bru.getVar("rpc_balance"));
+          const body = res.getBody();
+          expect(body[0].result.remaining_balance).to.equal((before - 100).toFixed(2));
+          expect(body[1].result.remaining_balance).to.equal((before - 145.5).toFixed(2));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Пакетний запит з технічного завдання: два виклики `create_record` в одному HTTP-запиті.

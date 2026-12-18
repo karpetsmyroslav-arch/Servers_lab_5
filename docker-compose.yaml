@@ -1,0 +1,110 @@
+# Два мікросервіси, кожен зі своєю ізольованою БД:
+#
+#   user-service    REST :8080 (/register, /login, /users, /user/<id>)
+#                   gRPC :50051 (AuthService, UserService)   ->  user-db
+#   expense-service REST :8080 (/category, /record, /user/<id>/account)
+#                   JSON-RPC 2.0 POST /rpc                   ->  expense-db
+#                   gRPC-клієнт до user-service:50051
+#
+# Кожна БД доступна лише своєму сервісу: вони в різних мережах.
+
+x-db-healthcheck: &db-healthcheck
+  test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+  interval: 5s
+  timeout: 3s
+  retries: 10
+  start_period: 10s
+
+x-user-db-env: &user-db-env
+  POSTGRES_USER: ${USER_DB_USER:-users}
+  POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-users}
+  POSTGRES_DB: ${USER_DB_NAME:-users}
+
+x-expense-db-env: &expense-db-env
+  POSTGRES_USER: ${EXPENSE_DB_USER:-expenses}
+  POSTGRES_PASSWORD: ${EXPENSE_DB_PASSWORD:-expenses}
+  POSTGRES_DB: ${EXPENSE_DB_NAME:-expenses}
+
+services:
+  user-db:
+    image: postgres:18-alpine
+    environment:
+      <<: *user-db-env
+    volumes:
+      - user-pgdata:/var/lib/postgresql
+    networks: [user-data]
+    ports:
+      # Лише для локальної розробки й тестів; назовні порт не відкривається
+      - "127.0.0.1:${USER_DB_PORT:-5433}:5432"
+    restart: unless-stopped
+    healthcheck: *db-healthcheck
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user_service/Dockerfile
+    image: expense-user-service:latest
+    environment:
+      <<: *user-db-env
+      POSTGRES_HOST: user-db
+      POSTGRES_PORT: "5432"
+      # Ключ підпису JWT є лише в User Service. Значення за замовчуванням немає
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY (at least 32 characters) in .env, see .env.example}
+      JWT_ACCESS_TOKEN_EXPIRES_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRES_MINUTES:-60}
+      GRPC_PORT: "50051"
+    networks: [user-data, services]
+    ports:
+      - "${USER_SERVICE_PORT:-8081}:8080"
+      # gRPC назовні лише для ручного тестування (Bruno, grpcurl)
+      - "127.0.0.1:${USER_GRPC_PORT:-50051}:50051"
+    depends_on:
+      user-db:
+        condition: service_healthy
+    restart: unless-stopped
+    # healthcheck з Dockerfile: REST /healthz/ready і gRPC-порт
+
+  expense-db:
+    image: postgres:18-alpine
+    environment:
+      <<: *expense-db-env
+    volumes:
+      - expense-pgdata:/var/lib/postgresql
+    networks: [expense-data]
+    ports:
+      - "127.0.0.1:${EXPENSE_DB_PORT:-5434}:5432"
+    restart: unless-stopped
+    healthcheck: *db-healthcheck
+
+  expense-service:
+    build:
+      context: .
+      dockerfile: expense_service/Dockerfile
+    image: expense-expense-service:latest
+    environment:
+      <<: *expense-db-env
+      POSTGRES_HOST: expense-db
+      POSTGRES_PORT: "5432"
+      # Адреса gRPC-сервера User Service (ім'я сервісу в мережі Compose)
+      USER_SERVICE_GRPC_TARGET: user-service:50051
+      USER_SERVICE_TIMEOUT_SECONDS: "3"
+    networks: [expense-data, services]
+    ports:
+      - "${EXPENSE_SERVICE_PORT:-8080}:8080"
+    depends_on:
+      expense-db:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  # Мережа БД користувачів: user-db і user-service
+  user-data:
+  # Мережа БД витрат: expense-db і expense-service
+  expense-data:
+  # Міжсервісний зв'язок: expense-service -> user-service (gRPC)
+  services:
+
+volumes:
+  user-pgdata:
+  expense-pgdata:

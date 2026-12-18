@@ -1,0 +1,75 @@
+info:
+  name: Batch with results, errors and notification
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      [
+        {"jsonrpc": "2.0", "method": "get_record", "params": {"id": {{rpc_record_id}}}, "id": "get"},
+        {"jsonrpc": "2.0", "method": "find_records", "params": {"category_id": {{rpc_category_id}}}, "id": "find"},
+        {"jsonrpc": "2.0", "method": "list_categories"},
+        {"jsonrpc": "2.0", "method": "create_record", "params": {"category_id": {{rpc_category_id}}, "amount": 999999999}, "id": "too-much"},
+        {"jsonrpc": "2.0", "method": "drop_database", "id": "unknown"},
+        {"foo": "boo"},
+        {"jsonrpc": "2.0", "method": "get_record", "params": {"id": "1"}, "id": "bad-params"}
+      ]
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        function byId(body, id) {
+          return body.find(function (item) { return item.id === id; });
+        }
+
+        test("status is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("notification gets no response", function () {
+          expect(res.getBody()).to.have.length(6);
+        });
+
+        test("successful calls have results", function () {
+          const body = res.getBody();
+          expect(byId(body, "get").result.id).to.equal(bru.getVar("rpc_record_id"));
+          expect(byId(body, "find").result).to.have.length(2);
+        });
+
+        test("failed call does not cancel others: insufficient funds is -32000", function () {
+          const error = byId(res.getBody(), "too-much").error;
+          expect(error.code).to.equal(-32000);
+          expect(error.data.error).to.equal("insufficient_funds");
+        });
+
+        test("unknown method is -32601", function () {
+          expect(byId(res.getBody(), "unknown").error.code).to.equal(-32601);
+        });
+
+        test("invalid request object is -32600 with id null", function () {
+          expect(byId(res.getBody(), null).error.code).to.equal(-32600);
+        });
+
+        test("invalid params is -32602", function () {
+          const error = byId(res.getBody(), "bad-params").error;
+          expect(error.code).to.equal(-32602);
+          expect(error.data.errors).to.have.property("id");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Кожен виклик пакета обробляється окремо: помилка одного (бракує коштів,
+  невідомий метод, невалідні параметри) не скасовує інших. На сповіщення
+  (виклик без `id`) відповіді немає.

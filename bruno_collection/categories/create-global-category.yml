@@ -1,0 +1,41 @@
+info:
+  name: Create global category
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{expense_url}}/category/global"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Продукти"
+      }
+  auth:
+    type: bearer
+    token: "{{admin_token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() < 300) {
+          bru.setVar("global_category_id", res.getBody().id);
+        }
+    - type: tests
+      code: |-
+        test("status is 201", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("global category has no owner", function () {
+          expect(res.getBody().owner_id).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

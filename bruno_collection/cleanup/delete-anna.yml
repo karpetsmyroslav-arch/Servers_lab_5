@@ -1,0 +1,24 @@
+info:
+  name: Delete anna
+  type: http
+  seq: 1
+
+http:
+  method: DELETE
+  url: "{{user_url}}/user/{{anna_id}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 204", function () {
+          expect(res.getStatus()).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

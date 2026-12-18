@@ -1,0 +1,48 @@
+info:
+  name: Register auditor
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{user_url}}/register"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{auditor_username}}",
+        "password": "{{user_password}}"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("auditor_username", "auditor-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    - type: after-response
+      code: |-
+        if (res.getStatus() < 300) {
+          bru.setVar("auditor_id", res.getBody().id);
+        }
+    - type: tests
+      code: |-
+        test("status is 201", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("new user always gets role user", function () {
+          expect(res.getBody().role).to.equal("user");
+          expect(res.getBody().username).to.equal(bru.getVar("auditor_username"));
+        });
+
+        test("password is not returned", function () {
+          expect(res.getBody()).to.not.have.any.keys("password", "password_hash");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

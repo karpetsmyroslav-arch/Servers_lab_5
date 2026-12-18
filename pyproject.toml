@@ -1,0 +1,14 @@
+# Спільні налаштування лінтера для обох сервісів.
+# pytest налаштовано в user_service/pyproject.toml і expense_service/pyproject.toml
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+# Згенеровані gRPC stubs (proto/generate.py) не перевіряються
+extend-exclude = ["auth_grpc"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
+known-third-party = ["auth_grpc"]

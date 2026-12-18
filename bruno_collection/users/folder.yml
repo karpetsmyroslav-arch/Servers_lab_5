@@ -1,0 +1,13 @@
+info:
+  name: Users
+  type: folder
+  seq: 3
+
+request:
+  auth:
+    type: bearer
+    token: "{{admin_token}}"
+
+docs: |-
+  Профілі та керування користувачами. Запити без явного токена
+  виконуються від імені адміністратора.

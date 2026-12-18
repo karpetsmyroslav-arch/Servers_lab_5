@@ -1,0 +1,35 @@
+info:
+  name: Spend from account
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{expense_url}}/record"
+  body:
+    type: json
+    data: |-
+      {
+        "category_id": {{account_category_id}},
+        "amount": 30.25
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 201", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+
+        test("remaining balance", function () {
+          expect(res.getBody().remaining_balance).to.equal("70.25");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,37 @@
+info:
+  name: Parse error
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: text
+    data: |-
+      {"jsonrpc": "2.0", "method": "foobar, "params": "bar", "baz]
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("parse error is -32700 with id null", function () {
+          expect(res.getBody()).to.eql({
+            jsonrpc: "2.0",
+            error: { code: -32700, message: "Parse error" },
+            id: null,
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Тіло - не JSON. Ендпоінт читає тіло незалежно від Content-Type, тож
+  запит надсилається як text/plain: інакше клієнт сам загорнув би текст
+  у JSON-рядок.

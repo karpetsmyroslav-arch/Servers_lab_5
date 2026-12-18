@@ -1,0 +1,29 @@
+info:
+  name: Get new account
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{expense_url}}/user/{{petro_id}}/account"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("balance is zero", function () {
+          expect(res.getBody().user_id).to.equal(bru.getVar("petro_id"));
+          expect(res.getBody().balance).to.equal("0.00");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

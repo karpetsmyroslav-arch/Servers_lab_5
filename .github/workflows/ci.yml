@@ -1,0 +1,145 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install ruff
+        run: pip install --require-hashes --no-deps -r requirements-dev.txt
+
+      - name: Run Static Code Analysis (Linter)
+        run: |
+          ruff check .
+          ruff format --check .
+
+  test:
+    name: Tests (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [user_service, expense_service]
+
+    # Кожен сервіс тестується зі своєю окремою БД
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
+      # Лише для тестів User Service у CI; щонайменше 32 символи
+      JWT_SECRET_KEY: test-ci-secret-key-for-github-actions-only
+      FLASK_APP: app
+
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            ${{ matrix.service }}/requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install --require-hashes -r requirements.txt -r ../requirements-dev.txt
+
+      - name: Generate gRPC stubs from proto/auth.proto
+        run: python ../proto/generate.py .
+
+      - name: Run Pytest Suite with PostgreSQL Service
+        run: pytest --maxfail=1 --disable-warnings -v
+
+      - name: Apply migrations and check that they match models
+        run: |
+          flask db upgrade
+          flask db check
+
+  docker:
+    name: Docker Compose, Bruno and gRPC
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+
+    env:
+      # Має збігатися з admin_password у bruno_collection/environments/local.yml
+      ADMIN_PASSWORD: admin-password-change-me
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Generate JWT secret for this run
+        run: echo "JWT_SECRET_KEY=$(openssl rand -hex 32)" > .env
+
+      - name: Validate Docker Compose Configuration
+        run: docker compose config --quiet
+
+      - name: Build Docker Images
+        run: docker compose build
+
+      - name: Start both services and check endpoints
+        run: |
+          docker compose up --detach --wait --wait-timeout 120
+          curl --fail --silent --show-error http://localhost:8081/healthz/ready
+          curl --fail --silent --show-error http://localhost:8080/healthz/ready
+
+      - name: Databases are isolated
+        run: |
+          users=$(docker compose exec -T user-db psql -U users -d users -Atc "SELECT string_agg(tablename, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public'")
+          expenses=$(docker compose exec -T expense-db psql -U expenses -d expenses -Atc "SELECT string_agg(tablename, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public'")
+          echo "user-db: $users"; echo "expense-db: $expenses"
+          test "$users" = "alembic_version,users"
+          test "$expenses" = "accounts,alembic_version,categories,records"
+
+      - name: Create administrator
+        run: docker compose exec -T user-service flask users create admin --role admin --password "$ADMIN_PASSWORD"
+
+      - name: Run Bruno collection (REST and JSON-RPC)
+        working-directory: bruno_collection
+        # Bruno CLI не виконує gRPC-запити: їх перевіряє наступний крок
+        run: npx --yes @usebruno/cli@4.4.0 run --env local --exclude-tags=grpc
+
+      - name: Check gRPC API with grpcurl
+        run: sh scripts/grpc-smoke.sh
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs

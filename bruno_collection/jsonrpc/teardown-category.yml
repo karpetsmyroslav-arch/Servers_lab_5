@@ -1,0 +1,33 @@
+info:
+  name: Teardown category (single, admin)
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{expense_url}}/rpc"
+  body:
+    type: json
+    data: |-
+      {"jsonrpc": "2.0", "method": "delete_category", "params": {"id": {{rpc_category_id}}}, "id": "teardown"}
+  auth:
+    type: bearer
+    token: "{{admin_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("category and its records are deleted", function () {
+          expect(res.getBody().result).to.eql({
+            category_id: bru.getVar("rpc_category_id"),
+            status: "deleted",
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

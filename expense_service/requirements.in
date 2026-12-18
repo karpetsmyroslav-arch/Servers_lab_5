@@ -1,0 +1,13 @@
+# Спільні з User Service пакети мають ті самі версії
+-c ../user_service/requirements.txt
+flask
+flask-migrate
+flask-sqlalchemy
+grpcio
+# Генерація stubs з proto/auth.proto; задає сумісну версію protobuf
+grpcio-tools
+gunicorn
+marshmallow
+protobuf
+psycopg[binary]
+sqlalchemy

@@ -1,0 +1,24 @@
+info:
+  name: Get foreign account
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{expense_url}}/user/{{anna_id}}/account"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 404", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

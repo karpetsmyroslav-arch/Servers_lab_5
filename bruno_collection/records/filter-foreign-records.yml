@@ -1,0 +1,27 @@
+info:
+  name: Filter foreign records
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{expense_url}}/record?user_id={{petro_id}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 404", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Користувач фільтрує лише за своїм user_id.

@@ -1,0 +1,38 @@
+info:
+  name: GetUser without token (UNAUTHENTICATED)
+  type: grpc
+  tags:
+    - grpc
+  seq: 8
+
+grpc:
+  url: "{{grpc_url}}"
+  method: /auth.UserService/GetUser
+  methodType: unary
+  protoFilePath: ../proto/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        { "user_id": {{anna_id}} }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Відповідь unary-виклику: останнє повідомлення, поля в snake_case або camelCase
+        function message() {
+          const body = typeof res.getBody === "function" ? res.getBody() : res.body;
+          return Array.isArray(body) ? body[body.length - 1] : body;
+        }
+        function field(name) {
+          const msg = message() || {};
+          const camel = name.replace(/_([a-z])/g, function (_, c) { return c.toUpperCase(); });
+          return msg[name] !== undefined ? msg[name] : msg[camel];
+        }
+        function grpcStatus() {
+          return typeof res.getStatus === "function" ? res.getStatus() : res.status;
+        }
+
+        test("interceptor requires token metadata: UNAUTHENTICATED (16)", function () {
+          expect([16, "16", "UNAUTHENTICATED"]).to.include(grpcStatus());
+        });

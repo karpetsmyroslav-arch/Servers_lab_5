@@ -1,0 +1,24 @@
+info:
+  name: JSON-RPC
+  type: folder
+  seq: 7
+
+request:
+  auth:
+    type: bearer
+    token: "{{anna_token}}"
+
+docs: |-
+  Публічне API Expense Service за протоколом JSON-RPC 2.0: `POST /rpc`.
+  Тіло - один об'єкт виклику (single) або масив викликів (batch).
+  Токен - у заголовку `Authorization: Bearer <token>`, один на весь пакет.
+
+  Методи: `create_record`, `get_record`, `find_records`, `delete_record`,
+  `list_categories`, `create_category`, `create_global_category`,
+  `delete_category`, `get_account`, `deposit`. Параметри - лише іменовані.
+
+  Коди помилок: -32700 Parse error, -32600 Invalid Request, -32601 Method
+  not found, -32602 Invalid params, -32603 Internal error; помилки
+  застосунку: -32000 бізнес-правило (insufficient_funds), -32001 немає або
+  недійсний токен, -32003 бракує ролі, -32004 не знайдено, -32050 User
+  Service недоступний. `error.data.error` - той самий код, що й у REST.

@@ -1,0 +1,51 @@
+info:
+  name: Login petro
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{user_url}}/login"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{petro_username}}",
+        "password": "{{user_password}}"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() < 300) {
+          bru.setVar("petro_token", res.getBody().access_token);
+        }
+    - type: tests
+      code: |-
+        test("status is 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("returns bearer token", function () {
+          expect(res.getBody().token_type).to.equal("Bearer");
+          expect(res.getBody().access_token.split(".")).to.have.length(3);
+          expect(res.getBody().expires_in).to.be.a("number");
+        });
+
+        test("token carries roles claim", function () {
+          // payload - base64url; переводимо в base64 для Buffer
+          const part = res.getBody().access_token.split(".")[1]
+            .replace(/-/g, "+").replace(/_/g, "/");
+          const payload = JSON.parse(Buffer.from(part, "base64").toString());
+          expect(payload.roles).to.eql(["user"]);
+          expect(payload.sub).to.equal(String(bru.getVar("petro_id")));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

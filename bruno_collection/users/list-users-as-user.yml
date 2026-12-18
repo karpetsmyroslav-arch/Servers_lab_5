@@ -1,0 +1,33 @@
+info:
+  name: List users as user
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{user_url}}/users"
+  auth:
+    type: bearer
+    token: "{{anna_token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 403", function () {
+          expect(res.getStatus()).to.equal(403);
+        });
+
+        test("returns forbidden error", function () {
+          expect(res.getBody()).to.eql({
+            error: "forbidden",
+            message: "Access denied: insufficient privileges",
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

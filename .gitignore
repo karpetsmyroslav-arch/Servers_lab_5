@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+.idea/
+.vscode/
+
+# Згенеровані gRPC stubs (proto/generate.py)
+auth_grpc/

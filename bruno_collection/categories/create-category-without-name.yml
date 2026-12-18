@@ -1,0 +1,32 @@
+info:
+  name: Create category without name
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{expense_url}}/category"
+  body:
+    type: json
+    data: |-
+      {}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("status is 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+        test("name is required", function () {
+          expect(res.getBody().errors).to.have.property("name");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

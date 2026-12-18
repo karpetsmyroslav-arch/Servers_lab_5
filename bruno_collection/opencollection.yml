@@ -1,0 +1,41 @@
+opencollection: 1.0.0
+
+info:
+  name: Expense API (microservices)
+
+config:
+  # gRPC-контракт User Service для запитів папки gRPC
+  protobuf:
+    protoFiles:
+      - path: ../proto/auth.proto
+    importPaths:
+      - path: ../proto
+
+docs:
+  content: |-
+    # Expense API: User Service + Expense Service
+
+    Два мікросервіси зі своїми БД:
+
+    - **User Service** (`user_url`): `POST /register`, `POST /login`, `/users`, `/user/<id>`;
+      gRPC-сервер (`grpc_url`, порт 50051): `AuthService.ValidateToken`,
+      `UserService.ValidateUser`, `UserService.GetUser`.
+    - **Expense Service** (`expense_url`): категорії, рахунки, витрати (REST) і
+      публічне JSON-RPC 2.0 API `POST /rpc` (single і batch). Кожен токен перевіряє
+      через gRPC у User Service.
+
+    1. Створіть адміністратора: `docker compose exec user-service flask users create admin --role admin`
+       з паролем зі змінної середовища `admin_password`.
+    2. Виберіть середовище `local` або `remote`.
+    3. Запускайте всю колекцію згори вниз. Папка **Auth** реєструє користувачів і зберігає
+       їхні токени, наступні папки ними користуються, папка **Cleanup** видаляє створене.
+
+    Bruno CLI пропускає gRPC-запити (`WebSocket and gRPC requests are not supported in CLI`):
+    папку **gRPC** запускайте в застосунку Bruno.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
